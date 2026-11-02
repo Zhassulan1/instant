@@ -14,11 +14,13 @@ Very simplified instagram clone
 
 ## Getting Started
 
-Make sure that .env is configured, and after that run:
+Copy `.env.example` to `.env`, set `CONSUL_HTTP_TOKEN` to a fresh UUID (`uuidgen`) and run:
 
 ```bash
 docker compose up
 ```
+
+If you change the token later, recreate consul with `docker compose up -d --force-recreate consul`. The old token stays valid until `docker compose down -v`.
 
 Architecture:
 ![Architectire in c4](./architecture.svg 'Instant')
