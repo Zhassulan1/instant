@@ -32,9 +32,6 @@ bin/
 
 *templ.go
 
-# Documentation
-claudedocs/
-
 # Test artifacts
 cookies.txt
 
@@ -42,5 +39,6 @@ cookies.txt
 .DS_Store
 
 scripts
-CLAUDE.md
-.claude
+
+# SonarScanner work dir
+.scannerwork/
