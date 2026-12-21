@@ -13,7 +13,7 @@ import (
 )
 
 // SetupRouter configures and returns the gateway router
-func SetupRouter(consulClient *consul.Client, sessionMgr session.Manager) *gin.Engine {
+func SetupRouter(consulClient *consul.Client, sessionMgr session.Manager, corsOrigin string) *gin.Engine {
 	// Set Gin to release mode for production
 	// gin.SetMode(gin.ReleaseMode)
 
@@ -23,7 +23,7 @@ func SetupRouter(consulClient *consul.Client, sessionMgr session.Manager) *gin.E
 	r.Use(gin.Recovery())
 	r.Use(RequestIDMiddleware()) // Must be first to ensure request_id is available
 	r.Use(LoggingMiddleware())
-	r.Use(CORSMiddleware())
+	r.Use(CORSMiddleware(corsOrigin))
 
 	// Create proxy handler
 	proxyHandler := NewProxyHandler(consulClient)

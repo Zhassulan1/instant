@@ -4,6 +4,9 @@
 package consul
 
 import (
+	"fmt"
+
+	"github.com/google/uuid"
 	consulapi "github.com/hashicorp/consul/api"
 )
 
@@ -22,10 +25,10 @@ func NewClientWithToken(addr, token string) (*Client, error) {
 	config := consulapi.DefaultConfig()
 	config.Address = addr
 
-	// Set ACL token if provided
-	if token != "" {
-		config.Token = token
+	if _, err := uuid.Parse(token); err != nil {
+		return nil, fmt.Errorf("CONSUL_HTTP_TOKEN must be a UUID: %w", err)
 	}
+	config.Token = token
 
 	client, err := consulapi.NewClient(config)
 	if err != nil {

@@ -55,6 +55,11 @@ func main() {
 	redisAddr := getEnv("REDIS_ADDR", "localhost:6379")
 	redisPassword := getEnv("REDIS_PASSWORD", "")
 	redisDB := 0
+	corsOrigin := getEnv("CORS_ALLOWED_ORIGIN", "")
+	if corsOrigin == "" {
+		slog.Error("CORS_ALLOWED_ORIGIN is required")
+		os.Exit(1)
+	}
 
 	slog.Info("Starting API Gateway",
 		"port", port,
@@ -76,7 +81,7 @@ func main() {
 	slog.Info("Connected to Redis")
 
 	// Setup router
-	router := gateway.SetupRouter(consulClient, sessionMgr)
+	router := gateway.SetupRouter(consulClient, sessionMgr, corsOrigin)
 
 	// Create HTTP server
 	server := &http.Server{

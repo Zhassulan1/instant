@@ -58,9 +58,16 @@ func SessionAuthMiddleware(sessionMgr session.Manager) gin.HandlerFunc {
 }
 
 // CORSMiddleware handles CORS for the gateway
-func CORSMiddleware() gin.HandlerFunc {
+func CORSMiddleware(allowedOrigin string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+		// Proxied services never see Origin, so foreign origins are rejected here
+		origin := c.GetHeader("Origin")
+		if origin != "" && origin != allowedOrigin && origin != "http://"+c.Request.Host && origin != "https://"+c.Request.Host {
+			c.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+
+		c.Writer.Header().Set("Access-Control-Allow-Origin", allowedOrigin)
 		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE, PATCH")

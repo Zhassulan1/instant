@@ -66,6 +66,8 @@ func (h *ProxyHandler) ProxyRequest(serviceName string) gin.HandlerFunc {
 			req.URL.Scheme = targetURL.Scheme
 			req.URL.Host = targetURL.Host
 			req.Host = targetURL.Host
+			// CORS is answered by the gateway; upstream CORS would reject other origins or duplicate headers
+			req.Header.Del("Origin")
 
 			// Log the proxy request
 			log.Printf("Proxying %s %s -> %s", req.Method, c.Request.URL.Path, req.URL.String())
@@ -118,6 +120,7 @@ func (h *ProxyHandler) ProxyWithPathRewrite(serviceName, stripPrefix string) gin
 			req.URL.Scheme = targetURL.Scheme
 			req.URL.Host = targetURL.Host
 			req.Host = targetURL.Host
+			req.Header.Del("Origin")
 
 			// Strip prefix if provided
 			if stripPrefix != "" {
