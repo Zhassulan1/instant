@@ -128,6 +128,7 @@ func (h *Handler) VerifyCode(c *gin.Context) {
 
 	// Set session cookie
 	secure := os.Getenv("APP_ENV") == "production"
+	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(
 		"session_id",
 		sessionID,
