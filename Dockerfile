@@ -37,6 +37,9 @@ COPY --from=build /app/likes /app/likes
 COPY --from=build /app/comments /app/comments
 COPY --from=build /app/follow /app/follow  
 
+RUN useradd -m -u 10001 app
+USER app
+
 # Default command (can be overridden in docker-compose)
 CMD ["./gateway"]
 
