@@ -23,11 +23,15 @@ import (
 const (
 	// VerificationCodeTTL defines how long verification codes remain valid
 	VerificationCodeTTL = 10 * time.Minute
+	// MaxCodeAttempts defines how many times codes for one email can be tried per VerificationCodeTTL
+	MaxCodeAttempts = 5
 )
 
 var (
 	// ErrInvalidCode is returned when verification code is invalid
 	ErrInvalidCode = errors.New("invalid or expired verification code")
+	// ErrTooManyAttempts is returned when codes for an email were tried too many times
+	ErrTooManyAttempts = errors.New("too many verification attempts")
 	// ErrUserNotFound is returned when user is not found
 	ErrUserNotFound = errors.New("user not found")
 	// ErrUsernameExists is returned when username is already taken
@@ -137,21 +141,8 @@ func (s *service) getKafkaTopic() string {
 
 // VerifyCode verifies the provided code and returns the user
 func (s *service) VerifyCode(ctx context.Context, email, code, username string) (*User, error) {
-	// Get stored code from Redis
-	key := fmt.Sprintf("code:%s", email)
-	storedCode, err := s.codeStore.Get(ctx, key)
-	if err != nil {
-		return nil, ErrInvalidCode
-	}
-
-	// Compare codes
-	if storedCode != code {
-		return nil, ErrInvalidCode
-	}
-
-	// Delete used code immediately (best effort, log if fails)
-	if err := s.codeStore.Delete(ctx, key); err != nil {
-		log.Printf("Warning: failed to delete verification code for %s: %v", email, err)
+	if err := s.VerifyCodeOnly(ctx, email, code); err != nil {
+		return nil, err
 	}
 
 	// Get or create user with username
@@ -172,14 +163,27 @@ func (s *service) VerifyCodeOnly(ctx context.Context, email, code string) error 
 		return ErrInvalidCode
 	}
 
+	// Count the attempt before comparing, so parallel guesses cannot exceed the limit.
+	// A new code does not reset the counter.
+	attemptsKey := fmt.Sprintf("code_attempts:%s", email)
+	attempts, err := s.codeStore.Incr(ctx, attemptsKey, VerificationCodeTTL)
+	if err != nil {
+		return fmt.Errorf("failed to count verification attempt: %w", err)
+	}
+	if attempts > MaxCodeAttempts {
+		return ErrTooManyAttempts
+	}
+
 	// Compare codes
 	if storedCode != code {
 		return ErrInvalidCode
 	}
 
 	// Delete used code immediately (best effort, log if fails)
-	if err := s.codeStore.Delete(ctx, key); err != nil {
-		log.Printf("Warning: failed to delete verification code for %s: %v", email, err)
+	for _, k := range []string{key, attemptsKey} {
+		if err := s.codeStore.Delete(ctx, k); err != nil {
+			log.Printf("Warning: failed to delete %s: %v", k, err)
+		}
 	}
 
 	return nil

@@ -91,6 +91,8 @@ func (h *Handler) VerifyCode(c *gin.Context) {
 		switch err {
 		case ErrInvalidCode:
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid verification code"})
+		case ErrTooManyAttempts:
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many attempts, try again later"})
 		case ErrUsernameExists:
 			c.JSON(http.StatusConflict, gin.H{
 				"error":   "username_taken",
@@ -374,6 +376,8 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 		switch err {
 		case ErrInvalidCode:
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid verification code"})
+		case ErrTooManyAttempts:
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many attempts, try again later"})
 		case ErrUserNotFound:
 			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		case ErrUnauthorized:

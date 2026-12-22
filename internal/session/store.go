@@ -13,6 +13,7 @@ type Store interface {
 	Get(ctx context.Context, key string) (string, error)
 	Delete(ctx context.Context, key string) error
 	Exists(ctx context.Context, key string) (bool, error)
+	Incr(ctx context.Context, key string, ttl time.Duration) (int64, error)
 }
 
 // redisStore implements Store interface using Redis
@@ -52,4 +53,18 @@ func (s *redisStore) Delete(ctx context.Context, key string) error {
 func (s *redisStore) Exists(ctx context.Context, key string) (bool, error) {
 	count, err := s.client.Exists(ctx, key).Result()
 	return count > 0, err
+}
+
+// Incr atomically increments a counter that expires ttl after its first increment
+func (s *redisStore) Incr(ctx context.Context, key string, ttl time.Duration) (int64, error) {
+	var count *redis.IntCmd
+	_, err := s.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
+		p.SetNX(ctx, key, 0, ttl)
+		count = p.Incr(ctx, key)
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return count.Val(), nil
 }
